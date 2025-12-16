@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-currency-rupee"></i> Billing Dashboard</h2>
+        
+        <div>
+            {# Link to the new Past Billing Records view #}
+            <a class="btn btn-secondary me-2" href="{{ url_for('billing.list_bills') }}">
+                <i class="bi bi-clock-history"></i> Past Records
+            </a>
+            <a class="btn btn-success" href="{{ url_for('billing.new_bill') }}">
+                <i class="bi bi-plus-circle"></i> Create New Bill
+            </a>
+        </div>
+    </div>
+
+    <p class="lead text-muted">This module tracks all invoices, payments, and financial summaries.</p>
+
+    <div class="row mt-4">
+        {# Bills Outstanding Card (Blue) #}
+        <div class="col-md-4">
+            <div class="card text-white bg-danger mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Bills Outstanding (Unpaid)</h5>
+                    {# Display calculated outstanding amount #}
+                    <p class="card-text">₹ {{ '%.2f' % outstanding_bills }}</p>
+                </div>
+            </div>
+        </div>
+        
+        {# Today's Revenue Card (Primary) #}
+        <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Today's Revenue (Paid)</h5>
+                    {# Display calculated today's revenue #}
+                    <p class="card-text">₹ {{ '%.2f' % todays_revenue }}</p>
+                </div>
+            </div>
+        </div>
+        
+        {# Total Bills Processed Card (Secondary) #}
+        <div class="col-md-4">
+            <div class="card text-white bg-secondary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Total Bills Processed</h5>
+                    <p class="card-text">{{ total_bills }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

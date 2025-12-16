@@ -1,0 +1,162 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <h2><i class="bi bi-file-earmark-rupee"></i> {{ title }}</h2>
+    <p class="lead text-muted">Generate a new bill by selecting patient, services, and dispensed medicines.</p>
+    
+    <div class="card p-4 shadow-sm">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            
+            <div class="mb-3">
+                {{ form.patient_id.label(class="form-label") }}
+                {{ form.patient_id(class="form-select") }}
+                {% for error in form.patient_id.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+            </div>
+            
+            {# Service Charge Input #}
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    {{ form.service_amount.label(class="form-label") }}
+                    {{ form.service_amount(class="form-control", type="number", step="0.01", placeholder="0.00", oninput="updateTotal()") }}
+                    {% for error in form.service_amount.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+                </div>
+            </div>
+
+            {# NEW: Dynamic Medicine Selection Table #}
+            <h4><i class="bi bi-capsule"></i> Dispensed Medicines</h4>
+            <div class="table-responsive mb-4" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-striped table-sm">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%">Quantity</th>
+                            <th>Medicine Name (Price/Unit)</th>
+                            <th style="width: 15%">Subtotal (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicineTableBody">
+                        {% for med in medicines %}
+                        <tr data-price="{{ med.price }}">
+                            <td>
+                                <input type="number" 
+                                       name="med_qty_{{ med.id }}" 
+                                       min="0" 
+                                       max="{{ med.quantity }}"
+                                       value="0"
+                                       class="form-control form-control-sm text-center medicine-qty"
+                                       oninput="updateItemTotal(this, {{ med.price }})">
+                            </td>
+                            <td>{{ med.name }} <span class="badge bg-secondary">₹{{ '%.2f' % med.price }}</span></td>
+                            <td class="item-subtotal">₹ 0.00</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {# Hidden field to store the calculated medicine total for Flask to read #}
+            <input type="hidden" name="calculated_medicine_total" id="calculated_medicine_total" value="0.00">
+
+            {# FINAL TOTAL DISPLAY #}
+            <div class="d-flex justify-content-end mt-4">
+                <h4 class="me-3">Medicine Total: <span id="display_medicine_total" class="text-success">₹ 0.00</span></h4>
+                <h3 class="ms-5">Grand Total: <span id="display_grand_total" class="text-primary">₹ 0.00</span></h3>
+            </div>
+            
+            <hr>
+            <div class="d-flex justify-content-between">
+                {{ form.is_paid.label(class="form-label align-self-center me-3") }}
+                <div style="width: 200px;">
+                    {{ form.is_paid(class="form-select") }}
+                </div>
+            </div>
+
+            <hr>
+            {{ form.submit(class="btn btn-success me-2") }}
+            <a href="{{ url_for('billing.billing_dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+
+    <script>
+        // Data structure to hold item prices and quantities
+        const medicineData = {
+            {% for med in medicines %}
+            // CRITICAL: Ensure keys are quoted strings (med.id) and separate each object with a comma, except the last one.
+            "{{ med.id }}": {
+                // Use JSON string formatting for price for safety
+                price: parseFloat('{{ "%.2f" % med.price }}'), 
+                qty: 0,
+                max: parseInt('{{ med.quantity }}'), // Ensure max is parsed as an integer in JS
+                name: "{{ med.name }}"
+            }{% if not loop.last %},{% endif %} 
+            {% endfor %}
+        };
+
+        const totalMedicineInput = document.getElementById('calculated_medicine_total');
+        const serviceChargeInput = document.getElementById('service_amount'); 
+        const displayMedicineTotal = document.getElementById('display_medicine_total');
+        const displayGrandTotal = document.getElementById('display_grand_total');
+
+        // Function to calculate and update all totals
+        function updateTotal() {
+            let medicineTotal = 0;
+            
+            for (const medId in medicineData) {
+                medicineTotal += medicineData[medId].qty * medicineData[medId].price;
+            }
+
+            // Read the service charge, safely defaulting to 0 if empty/invalid
+            const serviceCharge = parseFloat(serviceChargeInput.value) || 0;
+            const grandTotal = serviceCharge + medicineTotal;
+
+            // Update hidden field for Flask to read (Total amount)
+            totalMedicineInput.value = medicineTotal.toFixed(2); 
+            
+            // Update display elements
+            displayMedicineTotal.textContent = '₹ ' + medicineTotal.toFixed(2);
+            displayGrandTotal.textContent = '₹ ' + grandTotal.toFixed(2);
+        }
+        
+        // Function to update the subtotal for a single medicine item
+        function updateItemTotal(input) {
+            const row = input.closest('tr');
+            // Extract the medicine ID from the input name attribute (med_qty_1 -> 1)
+            const medId = input.name.split('_')[2];
+            const data = medicineData[medId];
+            const price = data.price;
+            const max = data.max;
+            
+            let quantity = parseInt(input.value) || 0;
+
+            // Enforce max quantity limit and minimum
+            if (quantity < 0) quantity = 0;
+            if (quantity > max) {
+                quantity = max;
+                input.value = max;
+                console.error(`Maximum stock available for ${data.name} is ${max}.`);
+            }
+
+            const subtotal = quantity * price;
+            const subtotalCell = row.querySelector('.item-subtotal');
+            subtotalCell.textContent = '₹ ' + subtotal.toFixed(2);
+            
+            // Update JavaScript data structure
+            data.qty = quantity;
+
+            updateTotal();
+        }
+
+        // --- Initialization and Event Listeners ---
+        
+        // Attach event listeners to all quantity input fields
+        document.querySelectorAll('.medicine-qty').forEach(input => {
+            input.addEventListener('input', () => updateItemTotal(input));
+        });
+
+        // Event listener for Service Charge input
+        serviceChargeInput.addEventListener('input', updateTotal);
+        
+        // Initialize totals on page load
+        updateTotal();
+    </script>
+{% endblock %}

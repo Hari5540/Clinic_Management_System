@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-person-circle"></i> Patient Details: {{ patient.name }}</h2>
+        
+        <div>
+            {# 1. FIXED: Edit Button #}
+            <a class="btn btn-sm btn-warning me-2" href="{{ url_for('patients.edit_patient', patient_id=patient.id) }}">
+                <i class="bi bi-pencil-square"></i> Edit Patient
+            </a>
+            
+            {# 2. NEW: Delete Button (Uses a POST form for security) #}
+            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                <i class="bi bi-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+        <div class="row">
+                <div class="col-md-6">
+                    <p><strong>ID:</strong> {{ patient.id }}</p>
+                    <p><strong>Name:</strong> {{ patient.name }}</p>  <p><strong>Date of Birth:</strong> {{ patient.dob.strftime('%Y-%m-%d') if patient.dob else 'N/A' }}</p>
+                    <p><strong>Contact:</strong> {{ patient.phone or 'N/A' }}</p>
+                    <p><strong>Email:</strong> {{ patient.email or 'N/A' }}</p>
+                </div>
+            <div class="col-md-6">
+                <p><strong>Registered On:</strong> {{ patient.created_at.strftime('%Y-%m-%d') }}</p>
+                <p><strong>Address:</strong> {{ patient.address or 'N/A' }}</p>
+                {# Add more patient details here later #}
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mt-5"><i class="bi bi-calendar-check"></i> Visit History</h4>
+    <p class="text-muted">Appointment history will be displayed here.</p>
+
+    <a href="{{ url_for('patients.list_patients') }}" class="btn btn-secondary mt-4">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+
+{# Delete Confirmation Modal #}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to permanently delete the record for patient **{{ patient.name }} (ID: {{ patient.id }})**? This action cannot be undone.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        
+        {# Form to submit the DELETE request #}
+        <form method="POST" action="{{ url_for('patients.delete_patient', patient_id=patient.id) }}">
+            <input type="submit" class="btn btn-danger" value="Delete Patient">
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

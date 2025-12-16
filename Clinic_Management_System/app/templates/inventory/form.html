@@ -1,0 +1,81 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <h2><i class="bi bi-prescription2"></i> {{ title }}</h2>
+  <div class="card p-4">
+    <form method="POST">
+      {{ form.hidden_tag() }} 
+
+      <div class="mb-3">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control") }}
+        {% for error in form.name.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.sku.label(class="form-label") }}
+        {{ form.sku(class="form-control") }}
+        {% for error in form.sku.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.quantity.label(class="form-label") }}
+        {{ form.quantity(class="form-control", type="number") }}
+        {% for error in form.quantity.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.price.label(class="form-label") }}
+        {{ form.price(class="form-control", type="number", step="0.01") }}
+        {% for error in form.price.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.expiry_date.label(class="form-label") }}
+        {{ form.expiry_date(class="form-control", type="date") }}
+        {% for error in form.expiry_date.errors %} <div class="text-danger small">{{ error }}</div> {% endfor %}
+      </div>
+      
+      <hr>
+      {# START: Conditional Buttons Section #}
+      <div class="d-flex justify-content-between">
+          <div>
+            {{ form.submit(class="btn btn-success me-2") }}
+            <a class="btn btn-secondary" href="{{ url_for('inventory.list_inventory') }}">Cancel</a>
+          </div>
+
+          {# DELETE BUTTON: Only displays if the 'medicine' object exists (i.e., we are in EDIT mode) #}
+          {% if medicine %}
+          <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+              <i class="bi bi-trash"></i> Delete Medicine
+          </button>
+          {% endif %}
+      </div>
+      {# END: Conditional Buttons Section #}
+    </form>
+  </div>
+
+{# START: DELETE CONFIRMATION MODAL #}
+{# This modal also only appears in EDIT mode #}
+{% if medicine %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to permanently delete *{{ medicine.name }}* (SKU: {{ medicine.sku }})? This action cannot be undone.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        
+        {# Form submits POST request to the delete route #}
+        <form method="POST" action="{{ url_for('inventory.delete_medicine', med_id=medicine.id) }}">
+            <input type="submit" class="btn btn-danger" value="Delete Record">
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{# END: DELETE CONFIRMATION MODAL #}
+
+{% endblock %}

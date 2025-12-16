@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check"></i> Appointments Schedule ({{ appointments|length }})</h2>
+        <div>
+            <a class="btn btn-primary me-2" href="{{ url_for('appointments.new_appointment') }}">
+                <i class="bi bi-plus-circle"></i> Book New Appointment
+            </a>
+        </div>
+    </div>
+
+    {# Display the calculated pending count #}
+    <div class="alert alert-info">
+        Today's Pending Appointments: <strong>{{ pending_today_count }}</strong>
+    </div>
+
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Patient Name</th>
+                <th>Phone</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {# CRITICAL: Loop through the list of appointments passed by the route #}
+            {% for appt in appointments %}
+            <tr>
+                {# Display the scheduled date and time #}
+                <td>{{ appt.scheduled_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ appt.patient.name }}</td>
+                <td>{{ appt.patient.phone or 'N/A' }}</td>
+                <td>{{ appt.reason }}</td>
+                <td>
+                    {% if appt.status == 'scheduled' %}
+                        <span class="badge bg-warning text-dark">Scheduled</span>
+                    {% elif appt.status == 'completed' %}
+                        <span class="badge bg-success">Completed</span>
+                    {% else %}
+                        <span class="badge bg-danger">Cancelled</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {# View Button: Links to the detail page (View, Edit, Delete are there) #}
+                    <a href="{{ url_for('appointments.view_appointment', appt_id=appt.id) }}" class="btn btn-sm btn-info me-2">
+                        <i class="bi bi-eye"></i> View
+                    </a>
+
+                    {# Status Update Buttons - ONLY FOR SCHEDULED #}
+                    {% if appt.status == 'scheduled' %}
+                    <form method="POST" action="{{ url_for('appointments.update_status', appt_id=appt.id, new_status='completed') }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm btn-success">Done</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('appointments.update_status', appt_id=appt.id, new_status='cancelled') }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

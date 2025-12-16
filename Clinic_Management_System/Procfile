@@ -1,0 +1,9 @@
+# Clinic_Management_System/Procfile
+
+# 1. Release Command (Run migrations before the web process starts)
+# This step ensures your production database is fully set up.
+release: flask db upgrade
+
+# 2. Web Process (Runs the Flask app using Gunicorn)
+# Calls your run:create_app() function with 4 worker processes for concurrency.
+web: gunicorn -w 4 'run:create_app()'

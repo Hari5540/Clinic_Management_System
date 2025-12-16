@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+  <h1><i class="bi bi-speedometer"></i> Welcome to the Clinic Dashboard</h1>
+  <p class="lead">Logged in as: <strong>{{ current_user.name }} ({{ current_user.role.capitalize() }})</strong></p>
+  
+  <div class="row mt-5">
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-primary">
+        <div class="card-body">
+          <h5 class="card-title">Patients</h5>
+          <p class="card-text">Manage patient records and histories.</p>
+          <a href="{{ url_for('patients.list_patients') }}" class="btn btn-light">Go to Patients <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-success">
+        <div class="card-body">
+          <h5 class="card-title">Appointments</h5>
+          <p class="card-text">Schedule and track appointments.</p>
+          <a href="{{ url_for('appointments.new_appointment') }}" class="btn btn-light">Book New <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-warning">
+        <div class="card-body">
+          <h5 class="card-title">Inventory</h5>
+          <p class="card-text">Monitor medicine stock and expiry dates.</p>
+          <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-light">Go to Inventory <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  {# Placeholder for future analytics charts #}
+  <div class="mt-5">
+      <h3>Quick Analytics</h3>
+      <p class="text-muted">Analytics and charts will appear here after data collection.</p>
+  </div>
+{% endblock %}

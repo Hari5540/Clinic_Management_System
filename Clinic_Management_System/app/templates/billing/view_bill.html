@@ -1,0 +1,95 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-receipt"></i> Bill #{{ bill.id }}</h2>
+        <div>
+            {# Edit Button #}
+            <a class="btn btn-sm btn-warning me-2" href="{{ url_for('billing.edit_bill', bill_id=bill.id) }}">
+                <i class="bi bi-pencil-square"></i> Edit
+            </a>
+            {# Delete Button - Triggers the modal #}
+            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                <i class="bi bi-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+
+    {# FINANCIAL SUMMARY #}
+    <div class="card p-4 shadow-sm mb-5">
+        <h4 class="card-title">Patient & Financial Summary</h4>
+        <hr>
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Patient Name:</strong> {{ bill.patient.name }} (ID: {{ bill.patient.id }})</p>
+                <p><strong>Billed Date:</strong> {{ bill.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                <p><strong>Payment Status:</strong> 
+                    {% if bill.is_paid %}
+                        <span class="badge bg-success fs-6">Paid</span>
+                    {% else %}
+                        <span class="badge bg-danger fs-6">Unpaid</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-6 text-end">
+                {# Display the service/medicine breakdown (Stored values) #}
+                <p class="mb-0">Service/Consultation: <strong>₹ {{ '%.2f' % (bill.service_amount if bill.service_amount is not none else 0.00) }}</strong></p>
+                <p class="mb-0">Medicine/Inventory Total: <strong>₹ {{ '%.2f' % (bill.medicine_amount if bill.medicine_amount is not none else 0.00) }}</strong></p>
+                <h3 class="mt-2">Total Amount: ₹ {{ '%.2f' % bill.amount }}</h3>
+            </div>
+        </div>
+    </div>
+
+{# ---------------- Itemized Dispensed Medicines ---------------- #}
+<h4 class="mb-3"><i class="bi bi-list-check"></i> Itemized Dispensed Medicines</h4>
+
+{# Count items directly from relationship #}
+{% set items_count = bill.items|length %}
+
+{% if items_count > 0 %}
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Medicine Name</th>
+            <th>Quantity</th>
+            <th>Price / Unit</th>
+            <th>Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in bill.items %}
+        <tr>
+            <td>{{ item.medicine.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>₹ {{ '%.2f' % item.unit_price }}</td>
+            <td>₹ {{ '%.2f' % (item.quantity * item.unit_price) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="text-muted">No specific medicine line items were recorded for this bill.</p>
+{% endif %}
+{# --------------------------------------------------------------- #}
+
+{# Delete Confirmation Modal (Remains unchanged) #}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to permanently delete **Bill #{{ bill.id }}** for patient **{{ bill.patient.name }}**?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" action="{{ url_for('billing.delete_bill', bill_id=bill.id) }}">
+            <input type="submit" class="btn btn-danger" value="Delete Bill">
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
